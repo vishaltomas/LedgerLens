@@ -85,7 +85,7 @@ class Retrieval:
             chunk: sum(1 / (Retrieval.rrf_k + r) for r in ranks if r > 0)
             for chunk, ranks in rank.items()
         }
-        rrf = sorted(scores.items(), key=lambda _, v: v, reverse=True)
+        rrf = sorted(scores.items(), key=lambda items: items[1], reverse=True)
         return rrf[:top_k]
 
     def fetch_db_cosine(self, query_vector, rank: defaultdict):
