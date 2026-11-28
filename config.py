@@ -17,5 +17,9 @@ class Settings(BaseSettings):
     embedding_model_name: str
     database_url: str
 
+    # Retrieval: candidates fetched from each search before they are merged with RRF
+    bm25_top_k: int = 20
+    db_cosine_top_k: int = 20
+
 
 settings = Settings()

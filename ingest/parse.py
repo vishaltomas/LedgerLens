@@ -80,11 +80,11 @@ class Parser:
         file_path = Path(self.pdf_files_path, file_name)
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"{file_path} doesn't exists")
-        pdf = pymupdf.open(file_path)
         pages = []
-        for page_index in range(pdf.page_count):
-            # Some PDFs contain NUL bytes, which Postgres text columns reject
-            pages.append(filter_text(pdf[page_index].get_text()))
+        with pymupdf.open(file_path) as pdf:
+            for page_index in range(pdf.page_count):
+                # Some PDFs contain NUL bytes, which Postgres text columns reject
+                pages.append(filter_text(pdf[page_index].get_text()))
         return pages
 
     def extract_section(self, page: str):
@@ -115,3 +115,11 @@ class Parser:
                 * max_tokens
             ]
             yield window[0][0], chunk[window[0][0] : window[-1][1]]
+
+
+
+############################
+# Design Questions
+# 1. Should we remove Table of Contents(ToC)
+# 
+############################
