@@ -1,15 +1,13 @@
-import pymupdf
-
-from pathlib import Path
 import os
 import re
 from bisect import bisect_right
 from math import ceil
+from pathlib import Path
 
+import pymupdf
 from tqdm import tqdm
 
 from ingest.embed import Embed
-
 
 __PATH__ = Path(__file__).resolve()
 DATA_PATH = Path(Path(__PATH__).parent.parent, "data")
