@@ -46,6 +46,6 @@ def health():
 
 
 @app.post("/ask")
-async def generate(body: AskRequest):
+def generate(body: AskRequest):
     question = body.question
     return app.state.generator.generate(question)

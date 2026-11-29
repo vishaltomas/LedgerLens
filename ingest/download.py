@@ -37,9 +37,7 @@ def paginate(offset, length, file_name):
                     backoff *= request_tries
             # write the pandas dataframe to a file
             pd.DataFrame(dataset).to_parquet(file_name)
-
         return wrapper
-
     return decorator
 
 
