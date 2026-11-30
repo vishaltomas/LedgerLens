@@ -33,14 +33,23 @@ class Generate:
         )
 
     @staticmethod
+    def page_label(chunk: dict) -> str:
+        """
+        1-based pages for people: "page 60", or "pages 59-60" when the chunk crosses a break
+        """
+        start = chunk["page_index"] + 1
+        end = chunk.get("page_end", chunk["page_index"]) + 1
+        return f"page {start}" if end == start else f"pages {start}-{end}"
+
+    @staticmethod
     def build_context(chunks: list[dict]) -> str:
         """
         Number the chunks so the model can cite them, e.g.
         """
         blocks = []
         for n, chunk in enumerate(chunks, start=1):
-            page = chunk["page_index"] + 1
-            header = f"[{n}] {chunk['company']} | {chunk['doc_name']} | page {page}"
+            pages = Generate.page_label(chunk)
+            header = f"[{n}] {chunk['company']} | {chunk['doc_name']} | {pages}"
             blocks.append(f"{header}\n{chunk['content'].strip()}")
         return "\n\n".join(blocks)
 
@@ -66,7 +75,8 @@ class Generate:
                         "chunk_id": chunk["id"],
                         "doc_name": chunk["doc_name"],
                         "page_index": chunk["page_index"],
-                        "page": chunk["page_index"] + 1,
+                        "page_end": chunk.get("page_end", chunk["page_index"]),
+                        "pages": Generate.page_label(chunk),
                     }
                 )
         return cited
@@ -86,7 +96,12 @@ class Generate:
             "answer": response["text"],
             "citations": self.extract_citations(response["text"], chunks),
             "retrieved": [
-                {"chunk_id": c["id"], "doc_name": c["doc_name"], "page_index": c["page_index"]}
+                {
+                    "chunk_id": c["id"],
+                    "doc_name": c["doc_name"],
+                    "page_index": c["page_index"],
+                    "page_end": c.get("page_end", c["page_index"]),
+                }
                 for c in chunks
             ],
             "usage": response["usage"],

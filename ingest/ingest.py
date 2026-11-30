@@ -37,15 +37,17 @@ class Ingestion:
             for c in chunks:
                 cur.execute(
                     """
-                    INSERT INTO chunks (doc_name, page_index, chunk_index, has_table, content)
-                    VALUES (%s, %s, %s, %s, %s)
+                    INSERT INTO chunks (doc_name, page_index, page_end, chunk_index, has_table,
+                                        content)
+                    VALUES (%s, %s, %s, %s, %s, %s)
                     ON CONFLICT (doc_name, page_index, chunk_index)
-                    DO UPDATE SET content = EXCLUDED.content
+                    DO UPDATE SET content = EXCLUDED.content, page_end = EXCLUDED.page_end
                     RETURNING id
                     """,
                     (
                         doc_name,
-                        c["page_index"],
+                        c["page_start"],  # stored as page_index: the page the chunk starts on
+                        c["page_end"],
                         c["chunk_index"],
                         c.get("has_table", False),
                         c["content"],

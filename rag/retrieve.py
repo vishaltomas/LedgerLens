@@ -115,7 +115,8 @@ class Retrieval:
 
     def fetch_db_refined_chunks(self, chunk_ids: list[int]):
         rows = self.conn.execute("""
-            SELECT c.id, c.doc_name, d.company, d.fiscal_year, c.page_index, c.content
+            SELECT c.id, c.doc_name, d.company, d.fiscal_year, c.page_index, c.page_end,
+                   c.content
             FROM chunks c   
             JOIN documents d ON d.doc_name = c.doc_name
             WHERE c.id = ANY(%(ids)s);

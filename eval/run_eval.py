@@ -8,46 +8,59 @@ EVAL_FILE_PATH = Path(Path(__file__).resolve().parent.parent, 'data/financebench
 RESULTS_DIR = Path(Path(__file__).resolve().parent, "results")
 APP_URL = "http://localhost:8000"
 ASK_TIMEOUT_S = 300 
-METRIC_COLUMNS = ["doc_hit", "page_hit", "page_fraction", "near_hit"]
+METRIC_COLUMNS = ["doc_hit", "page_hit", "start_page_hit", "page_fraction", "near_hit"]
+
+# golden_ans:    {(doc_name, page), ...}                      every evidence page (0-based)
+# retrieved_ans: [(doc_name, page_start, page_end), ...]      top-k chunks, best first
+Golden = set[tuple[str, int]]
+Retrieved = list[tuple[str, int, int]]
+
 
 class Metrics:
 
     @staticmethod
-    def doc_hit(golden_ans: set[tuple[str, int]], retrieved_ans: list[tuple[str, int]]) -> bool:
+    def covers(chunk: tuple[str, int, int], gold: tuple[str, int], window: int = 0) -> bool:
+        """The chunk is in the gold doc and its page range (widened by `window`) holds the page"""
+        doc, start, end = chunk
+        gold_doc, gold_page = gold
+        return doc == gold_doc and start - window <= gold_page <= end + window
+
+    @staticmethod
+    def doc_hit(golden_ans: Golden, retrieved_ans: Retrieved) -> bool:
         """The right filing is among the retrieved chunks"""
         golden_docs = {doc for doc, _ in golden_ans}
-        return any(doc in golden_docs for doc, _ in retrieved_ans)
+        return any(chunk[0] in golden_docs for chunk in retrieved_ans)
 
     @staticmethod
-    def page_hit(golden_ans: set[tuple[str, int]], retrieved_ans: list[tuple[str, int]]) -> bool:
-        return any(pair in golden_ans for pair in retrieved_ans)
+    def page_hit(golden_ans: Golden, retrieved_ans: Retrieved) -> bool:
+        """recall@k (main): a gold page lies within a retrieved chunk's page range"""
+        return any(Metrics.covers(c, g) for c in retrieved_ans for g in golden_ans)
 
     @staticmethod
-    def page_fraction(
-        golden_ans: set[tuple[str, int]], retrieved_ans: list[tuple[str, int]]
-    ) -> float:
-        """recall@k (fraction): share of the gold pages that were retrieved"""
+    def start_page_hit(golden_ans: Golden, retrieved_ans: Retrieved) -> bool:
+        """recall@k (old, strict): a retrieved chunk STARTS on a gold page; kept for comparison"""
+        return any((doc, start) in golden_ans for doc, start, _ in retrieved_ans)
+
+    @staticmethod
+    def page_fraction(golden_ans: Golden, retrieved_ans: Retrieved) -> float:
+        """recall@k (fraction): share of the gold pages covered by some retrieved chunk"""
         if not golden_ans:
             return 0.0
-        return len(golden_ans & set(retrieved_ans)) / len(golden_ans)
+        covered = sum(any(Metrics.covers(c, g) for c in retrieved_ans) for g in golden_ans)
+        return covered / len(golden_ans)
 
     @staticmethod
-    def near_hit(
-        golden_ans: set[tuple[str, int]], retrieved_ans: list[tuple[str, int]], window: int = 1
-    ) -> bool:
-        """A gold page or a neighbour within `window` pages, in the same doc, was retrieved"""
-        return any(
-            doc == gold_doc and abs(page - gold_page) <= window
-            for doc, page in retrieved_ans
-            for gold_doc, gold_page in golden_ans
-        )
+    def near_hit(golden_ans: Golden, retrieved_ans: Retrieved, window: int = 1) -> bool:
+        """A gold page lies within a retrieved chunk's range widened by `window` pages"""
+        return any(Metrics.covers(c, g, window) for c in retrieved_ans for g in golden_ans)
 
     @staticmethod
-    def score(golden_ans: set[tuple[str, int]], retrieved_ans: list[tuple[str, int]]) -> dict:
+    def score(golden_ans: Golden, retrieved_ans: Retrieved) -> dict:
         """All metrics for one question"""
         return {
             "doc_hit": Metrics.doc_hit(golden_ans, retrieved_ans),
             "page_hit": Metrics.page_hit(golden_ans, retrieved_ans),
+            "start_page_hit": Metrics.start_page_hit(golden_ans, retrieved_ans),
             "page_fraction": Metrics.page_fraction(golden_ans, retrieved_ans),
             "near_hit": Metrics.near_hit(golden_ans, retrieved_ans),
         }
@@ -106,7 +119,10 @@ def run_eval():
             )
             res.raise_for_status()
             data = res.json()
-            retrieved_pages = [(page["doc_name"], page["page_index"]) for page in data["retrieved"]]
+            retrieved_pages = [
+                (page["doc_name"], page["page_index"], page.get("page_end", page["page_index"]))
+                for page in data["retrieved"]
+            ]
         except requests.RequestException as e:
             # a failed question still counts, as a miss, so recall isn't inflated
             print(f"[{i}/{len(eval_df)}] {row['financebench_id']} failed: {e}")
@@ -145,7 +161,7 @@ def run_eval_retrieval(top_k: int = 5):
         start = time.perf_counter()
         try:
             chunks = retrieval.retrieve(row["question"], top_k=top_k)
-            retrieved_pages = [(c["doc_name"], c["page_index"]) for c in chunks]
+            retrieved_pages = [(c["doc_name"], c["page_index"], c["page_end"]) for c in chunks]
         except Exception as e:
             # a failed question still counts, as a miss, so recall isn't inflated
             print(f"[{i}/{len(eval_df)}] {row['financebench_id']} failed: {e}")

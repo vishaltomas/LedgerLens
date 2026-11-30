@@ -55,14 +55,22 @@ class Parser:
 
     def chunk_sections(self, sections):
         """
-        Split each section into token-limited chunks; a chunk belongs to the page it starts on.
+        Split each section into token-limited chunks. A chunk can cross page breaks, so it
+        records the pages of its first (page_start) and last (page_end) character.
         """
         chunks = []
         for text, page_offsets, page_indexes in sections:
             for chunk_start, chunk in self.chunk_restructure(text):
-                page_index = page_indexes[bisect_right(page_offsets, chunk_start) - 1]
+                page_start = page_indexes[bisect_right(page_offsets, chunk_start) - 1]
+                chunk_end = chunk_start + len(chunk) - 1
+                page_end = page_indexes[bisect_right(page_offsets, chunk_end) - 1]
                 chunks.append(
-                    {"page_index": page_index, "chunk_index": len(chunks), "content": chunk}
+                    {
+                        "page_start": page_start,
+                        "page_end": page_end,
+                        "chunk_index": len(chunks),
+                        "content": chunk,
+                    }
                 )
         return chunks
 
