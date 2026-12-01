@@ -25,6 +25,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+ingest = [
+    "pyarrow",
+    "pymupdf",
+    "pandas"
+]
 dev = [
     "ruff",
     "pytest",
@@ -33,7 +38,7 @@ dev = [
 
 [tool.setuptools]
 py-modules = ["config"]
-packages = ["ingest", "rag"]
+packages = ["ingest", "rag", "app"]
 
 [tool.ruff]
 line-length = 100
