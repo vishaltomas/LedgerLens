@@ -6,7 +6,9 @@ ROOT = Path(__file__).resolve().parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=Path(ROOT, ".env"))
+    # extra="ignore": .env also holds values for other tools (e.g. POSTGRES_PASSWORD for
+    # docker compose); without it, any .env line that isn't a field below is an error
+    model_config = SettingsConfigDict(env_file=Path(ROOT, ".env"), extra="ignore")
 
     finance_bench_url: str
     finance_bench_dataset: str

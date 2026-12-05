@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ledgerlens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}      # taken from your .env
+      POSTGRES_DB: ledgerlens
+    volumes:
+      - pgdata:/var/lib/postgresql/data           # data survives container rebuilds
+      - ./pgsql/create_table.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    ports:
+      - "5435:5432"                                # for psql from your laptop; 5434 is taken
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledgerlens -d ledgerlens"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    image: ledgerlens-api
+    env_file: .env
+    environment:                                   # these override the values in .env
+      DATABASE_URL: postgresql://ledgerlens:${POSTGRES_PASSWORD}@postgres:5432/ledgerlens
+      LLM_BASE_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy                 # start only once Postgres is ready
+
+volumes:
+  pgdata:      

@@ -35,7 +35,7 @@ class Generate:
     @staticmethod
     def page_label(chunk: dict) -> str:
         """
-        1-based pages for people: "page 60", or "pages 59-60" when the chunk crosses a break
+        "page 60", or "pages 59-60" when the chunk crosses a break
         """
         start = chunk["page_index"] + 1
         end = chunk.get("page_end", chunk["page_index"]) + 1
@@ -44,7 +44,7 @@ class Generate:
     @staticmethod
     def build_context(chunks: list[dict]) -> str:
         """
-        Number the chunks so the model can cite them, e.g.
+        Number the chunks so the model can cite them
         """
         blocks = []
         for n, chunk in enumerate(chunks, start=1):
