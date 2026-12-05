@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ledgerlens"
+version = "0.0.1"
+requires-python = ">=3.12"
+# What the API needs. Ingestion and evaluation also need the "ingest" extra:
+#   pip install -e ".[ingest,dev]"
+dependencies = [
+    "pydantic-settings",
+    "pydantic",
+    "fastapi",
+    "uvicorn",
+    "requests",
+    "psycopg[binary]",
+    "pgvector",
+    "tqdm",
+    "numpy",
+    "torch",
+    "sentence-transformers",
+    "bm25s",
+    "PyStemmer",
+    "langchain-core",
+]
+
+[project.optional-dependencies]
+ingest = [
+    "pyarrow",
+    "pymupdf",
+    "pandas"
+]
+dev = [
+    "ruff",
+    "pytest",
+    "pre-commit",
+]
+
+[tool.setuptools]
+py-modules = ["config"]
+packages = ["ingest", "rag", "app"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

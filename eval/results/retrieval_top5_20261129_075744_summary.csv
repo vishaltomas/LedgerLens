@@ -1,0 +1,5 @@
+group,n,doc_hit,page_hit,page_fraction,near_hit
+all,150,0.82,0.19333333333333333,0.18333333333333332,0.32
+domain-relevant,50,0.86,0.2,0.2,0.24
+metrics-generated,50,0.76,0.06,0.04,0.3
+novel-generated,50,0.84,0.32,0.31,0.42
